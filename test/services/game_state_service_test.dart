@@ -1,4 +1,3 @@
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:imposter/models/game_state.dart';
 import 'package:imposter/models/player_assignment.dart';
@@ -6,10 +5,7 @@ import 'package:imposter/services/game_state_service.dart';
 
 void main() {
   PlayerAssignment player(String name, {bool imposter = false}) {
-    return PlayerAssignment(
-      playerName: name,
-      isImposter: imposter,
-    );
+    return PlayerAssignment(playerName: name, isImposter: imposter);
   }
 
   group('GameStateService', () {
@@ -131,10 +127,8 @@ void main() {
       ).state;
 
       expect(
-        () => GameStateService.processVote(
-          state: state,
-          votedPlayerName: 'Alex',
-        ),
+        () =>
+            GameStateService.processVote(state: state, votedPlayerName: 'Alex'),
         throwsA(isA<StateError>()),
       );
     });
@@ -178,5 +172,89 @@ void main() {
         throwsA(isA<StateError>()),
       );
     });
+    test(
+      'fixed condition requires two wrong votes after an imposter is caught',
+      () {
+        var state = GameState.initial([
+          player('Alex', imposter: true),
+          player('Chris', imposter: true),
+          player('Sam'),
+          player('Jordan'),
+          player('Taylor'),
+          player('Morgan'),
+        ], winCondition: WinCondition.fixedTwoWrongVotes);
+
+        state = GameStateService.processVote(
+          state: state,
+          votedPlayerName: 'Alex',
+        ).state;
+
+        expect(state.remainingImposters, 1);
+        expect(state.status, GameStatus.playing);
+
+        state = GameStateService.processVote(
+          state: state,
+          votedPlayerName: 'Sam',
+        ).state;
+
+        expect(state.wrongVotes, 1);
+        expect(state.status, GameStatus.playing);
+        expect(state.winCondition, WinCondition.fixedTwoWrongVotes);
+
+        state = GameStateService.processVote(
+          state: state,
+          votedPlayerName: 'Jordan',
+        ).state;
+
+        expect(state.wrongVotes, 2);
+        expect(state.status, GameStatus.impostersWon);
+      },
+    );
+    for (final imposterCount in [3, 4]) {
+      test(
+        'static condition uses the original count of $imposterCount imposters',
+        () {
+          final imposters = List.generate(
+            imposterCount,
+            (index) => player('Imposter ${index + 1}', imposter: true),
+          );
+          final innocents = List.generate(
+            imposterCount + 1,
+            (index) => player('Innocent ${index + 1}'),
+          );
+
+          var state = GameState.initial([
+            ...imposters,
+            ...innocents,
+          ], winCondition: WinCondition.fixedTwoWrongVotes);
+
+          state = GameStateService.processVote(
+            state: state,
+            votedPlayerName: 'Imposter 1',
+          ).state;
+
+          expect(state.status, GameStatus.playing);
+          expect(state.remainingImposters, imposterCount - 1);
+
+          for (var index = 0; index < imposterCount - 1; index++) {
+            state = GameStateService.processVote(
+              state: state,
+              votedPlayerName: 'Innocent ${index + 1}',
+            ).state;
+
+            expect(state.wrongVotes, index + 1);
+            expect(state.status, GameStatus.playing);
+          }
+
+          state = GameStateService.processVote(
+            state: state,
+            votedPlayerName: 'Innocent $imposterCount',
+          ).state;
+
+          expect(state.wrongVotes, imposterCount);
+          expect(state.status, GameStatus.impostersWon);
+        },
+      );
+    }
   });
 }

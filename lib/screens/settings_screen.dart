@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/game_state.dart';
 import '../models/word_entry.dart';
 import '../services/update_coordinator.dart';
 
@@ -27,6 +28,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _impostersKnowEachOther = false;
   bool _newWordEveryRound = false;
   WordDifficulty _difficulty = WordDifficulty.medium;
+  WinCondition _winCondition = WinCondition.dynamicThreshold;
+  bool _showHints = true;
   bool _isPreferenceLoaded = false;
 
   @override
@@ -44,13 +47,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _multiImposterMode = preferences.getBool('multi_imposter_mode') ?? false;
       _impostersKnowEachOther =
           preferences.getBool('imposters_know_each_other') ?? false;
-      _newWordEveryRound =
-          preferences.getBool('new_word_every_round') ?? false;
+      _newWordEveryRound = preferences.getBool('new_word_every_round') ?? false;
       _difficulty = WordDifficulty.values.firstWhere(
         (difficulty) =>
             difficulty.name == preferences.getString('word_difficulty'),
         orElse: () => WordDifficulty.medium,
       );
+      _winCondition = WinCondition.values.firstWhere(
+        (condition) => condition.name == preferences.getString('win_condition'),
+        orElse: () => WinCondition.dynamicThreshold,
+      );
+      _showHints = preferences.getBool('show_hints') ?? true;
       _isPreferenceLoaded = true;
     });
   }
@@ -91,6 +98,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await preferences.setString('word_difficulty', value.name);
   }
 
+  Future<void> _setShowHints(bool value) async {
+    setState(() {
+      _showHints = value;
+    });
+
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setBool('show_hints', value);
+  }
+
+  Future<void> _setWinCondition(WinCondition value) async {
+    setState(() {
+      _winCondition = value;
+    });
+
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString('win_condition', value.name);
+  }
+
   String _updateDescription(UpdateCoordinator coordinator) {
     return switch (coordinator.status) {
       UpdateStatus.idle => 'Check for the latest version of Imposter.',
@@ -125,7 +150,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   children: [
                     const Text(
                       'App theme',
-                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Text(
@@ -165,7 +193,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   children: [
                     const Text(
                       'Word difficulty',
-                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Text(
@@ -175,8 +206,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     const SizedBox(height: 12),
                     DropdownButtonFormField<WordDifficulty>(
                       initialValue: _difficulty,
-                      decoration: const InputDecoration(
-                        border: OutlineInputBorder(),
+                      borderRadius: BorderRadius.circular(16),
+                      decoration: InputDecoration(
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                       ),
                       items: const [
                         DropdownMenuItem(
@@ -204,6 +238,65 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             const SizedBox(height: 12),
             Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Win condition',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Choose how imposters can win.',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<WinCondition>(
+                      initialValue: _winCondition,
+                      borderRadius: BorderRadius.circular(16),
+                      decoration: InputDecoration(
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                          value: WinCondition.dynamicThreshold,
+                          child: Text('Dynamic'),
+                        ),
+                        DropdownMenuItem(
+                          value: WinCondition.fixedTwoWrongVotes,
+                          child: Text('Static'),
+                        ),
+                      ],
+                      onChanged: _isPreferenceLoaded
+                          ? (value) {
+                              if (value != null) _setWinCondition(value);
+                            }
+                          : null,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Card(
+              child: SwitchListTile(
+                title: const Text('Hint'),
+                subtitle: const Text(
+                  'Show hints to imposters during role reveal.',
+                ),
+                value: _showHints,
+                onChanged: _isPreferenceLoaded ? _setShowHints : null,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Card(
               child: Column(
                 children: [
                   SwitchListTile(
@@ -212,8 +305,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       'Allow more than one imposter in a game.',
                     ),
                     value: _multiImposterMode,
-                    onChanged:
-                        _isPreferenceLoaded ? _setMultiImposterMode : null,
+                    onChanged: _isPreferenceLoaded
+                        ? _setMultiImposterMode
+                        : null,
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
@@ -241,8 +335,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   'Show each imposter the names of the others.',
                 ),
                 value: _impostersKnowEachOther,
-                onChanged:
-                    _isPreferenceLoaded ? _setImposterPreference : null,
+                onChanged: _isPreferenceLoaded ? _setImposterPreference : null,
               ),
             ),
             const SizedBox(height: 28),
@@ -293,9 +386,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             OutlinedButton.icon(
                               onPressed: isBusy
                                   ? null
-                                  : () => coordinator.checkForUpdate(
-                                        force: true,
-                                      ),
+                                  : () =>
+                                        coordinator.checkForUpdate(force: true),
                               icon: const Icon(Icons.refresh),
                               label: const Text('Check for Updates'),
                             ),

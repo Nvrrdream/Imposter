@@ -1,4 +1,3 @@
-
 import 'dart:math';
 
 import '../data/word_bank.dart';
@@ -15,12 +14,12 @@ class GameSessionController {
     required this.impostersKnowEachOther,
     required this.newWordEveryRound,
     required this.difficulty,
+    this.winCondition = WinCondition.dynamicThreshold,
+    this.showHints = true,
     Random? random,
-  })  : players = List.unmodifiable(players),
-        _random = random ?? Random(),
-        _scores = {
-          for (final player in players) player: 0,
-        } {
+  }) : players = List.unmodifiable(players),
+       _random = random ?? Random(),
+       _scores = {for (final player in players) player: 0} {
     if (players.length < 3 || players.length > 12) {
       throw ArgumentError('There must be between 3 and 12 players.');
     }
@@ -44,6 +43,8 @@ class GameSessionController {
   final bool impostersKnowEachOther;
   final bool newWordEveryRound;
   final WordDifficulty difficulty;
+  final WinCondition winCondition;
+  final bool showHints;
 
   final Random _random;
   final Map<String, int> _scores;
@@ -94,6 +95,8 @@ class GameSessionController {
       difficulty: difficulty,
       newWordEveryRound: newWordEveryRound,
       impostersKnowEachOther: impostersKnowEachOther,
+      winCondition: winCondition,
+      showHints: showHints,
     );
   }
 

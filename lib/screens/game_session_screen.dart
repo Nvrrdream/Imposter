@@ -250,7 +250,8 @@ class _GameSessionScreenState extends State<GameSessionScreen> {
                                               fontWeight: FontWeight.bold,
                                             ),
                                       ),
-                                      if (assignment.isImposter) ...[
+                                      if (assignment.isImposter &&
+                                          _gameState.showHints) ...[
                                         const SizedBox(height: 12),
                                         Text(
                                           'Hint: ${assignment.hint!}',

@@ -1,11 +1,9 @@
-
 import 'player_assignment.dart';
 import 'word_entry.dart';
-enum GameStatus {
-  playing,
-  innocentTeamWon,
-  impostersWon,
-}
+
+enum GameStatus { playing, innocentTeamWon, impostersWon }
+
+enum WinCondition { dynamicThreshold, fixedTwoWrongVotes }
 
 class GameState {
   GameState({
@@ -18,15 +16,19 @@ class GameState {
     this.difficulty = WordDifficulty.medium,
     this.newWordEveryRound = false,
     this.impostersKnowEachOther = false,
-  })  : allAssignments = List.unmodifiable(allAssignments),
-        activeAssignments = List.unmodifiable(activeAssignments),
-        eliminatedAssignments = List.unmodifiable(eliminatedAssignments);
+    this.winCondition = WinCondition.dynamicThreshold,
+    this.showHints = true,
+  }) : allAssignments = List.unmodifiable(allAssignments),
+       activeAssignments = List.unmodifiable(activeAssignments),
+       eliminatedAssignments = List.unmodifiable(eliminatedAssignments);
 
   factory GameState.initial(
     List<PlayerAssignment> assignments, {
     WordDifficulty difficulty = WordDifficulty.medium,
     bool newWordEveryRound = false,
     bool impostersKnowEachOther = false,
+    WinCondition winCondition = WinCondition.dynamicThreshold,
+    bool showHints = true,
   }) {
     return GameState(
       allAssignments: assignments,
@@ -38,6 +40,8 @@ class GameState {
       difficulty: difficulty,
       newWordEveryRound: newWordEveryRound,
       impostersKnowEachOther: impostersKnowEachOther,
+      winCondition: winCondition,
+      showHints: showHints,
     );
   }
 
@@ -51,6 +55,8 @@ class GameState {
   final WordDifficulty difficulty;
   final bool newWordEveryRound;
   final bool impostersKnowEachOther;
+  final WinCondition winCondition;
+  final bool showHints;
   int get remainingImposters {
     return activeAssignments.where((player) => player.isImposter).length;
   }

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/word_bank.dart';
+import '../models/game_state.dart';
 import '../models/word_entry.dart';
 import '../services/game_session_controller.dart';
 import 'game_session_screen.dart';
@@ -20,6 +21,8 @@ class _PlayerSetupScreenState extends State<PlayerSetupScreen> {
   bool _impostersKnowEachOther = false;
   bool _newWordEveryRound = false;
   WordDifficulty _difficulty = WordDifficulty.medium;
+  WinCondition _winCondition = WinCondition.dynamicThreshold;
+  bool _showHints = true;
   bool _isPreferenceLoaded = false;
 
   @override
@@ -42,13 +45,17 @@ class _PlayerSetupScreenState extends State<PlayerSetupScreen> {
       _multiImposterMode = preferences.getBool('multi_imposter_mode') ?? false;
       _impostersKnowEachOther =
           preferences.getBool('imposters_know_each_other') ?? false;
-      _newWordEveryRound =
-          preferences.getBool('new_word_every_round') ?? false;
+      _newWordEveryRound = preferences.getBool('new_word_every_round') ?? false;
       _difficulty = WordDifficulty.values.firstWhere(
         (difficulty) =>
             difficulty.name == preferences.getString('word_difficulty'),
         orElse: () => WordDifficulty.medium,
       );
+      _winCondition = WinCondition.values.firstWhere(
+        (condition) => condition.name == preferences.getString('win_condition'),
+        orElse: () => WinCondition.dynamicThreshold,
+      );
+      _showHints = preferences.getBool('show_hints') ?? true;
       _isPreferenceLoaded = true;
 
       if (!_multiImposterMode) {
@@ -127,6 +134,8 @@ class _PlayerSetupScreenState extends State<PlayerSetupScreen> {
       impostersKnowEachOther: _impostersKnowEachOther,
       newWordEveryRound: _multiImposterMode && _newWordEveryRound,
       difficulty: _difficulty,
+      winCondition: _winCondition,
+      showHints: _showHints,
     );
 
     final gameState = sessionController.startNextGame();
@@ -163,10 +172,10 @@ class _PlayerSetupScreenState extends State<PlayerSetupScreen> {
                   Text(
                     'PLAYERS',
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: colors.secondary,
-                          letterSpacing: 1.5,
-                          fontWeight: FontWeight.bold,
-                        ),
+                      color: colors.secondary,
+                      letterSpacing: 1.5,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Text(
@@ -205,7 +214,8 @@ class _PlayerSetupScreenState extends State<PlayerSetupScreen> {
                               ),
                               IconButton(
                                 tooltip: 'Remove player',
-                                onPressed: _players.length > 3 &&
+                                onPressed:
+                                    _players.length > 3 &&
                                         index == _players.length - 1
                                     ? () => _removePlayer(index)
                                     : null,
@@ -230,10 +240,10 @@ class _PlayerSetupScreenState extends State<PlayerSetupScreen> {
                   Text(
                     'IMPOSTERS',
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: colors.secondary,
-                          letterSpacing: 1.5,
-                          fontWeight: FontWeight.bold,
-                        ),
+                      color: colors.secondary,
+                      letterSpacing: 1.5,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Text(
@@ -272,7 +282,8 @@ class _PlayerSetupScreenState extends State<PlayerSetupScreen> {
                             ),
                           ),
                           IconButton(
-                            onPressed: _multiImposterMode &&
+                            onPressed:
+                                _multiImposterMode &&
                                     _imposterCount < _players.length - 1
                                 ? () {
                                     setState(() => _imposterCount++);

@@ -142,5 +142,23 @@ void main() {
             .toSet(),
       );
     });
+    test('passes the configured win condition into new games', () {
+      final fixedController = GameSessionController(
+        players: players,
+        imposterCount: 1,
+        impostersKnowEachOther: false,
+        newWordEveryRound: false,
+        difficulty: WordDifficulty.medium,
+        winCondition: WinCondition.fixedTwoWrongVotes,
+      );
+
+      final state = fixedController.startNextGame();
+
+      expect(
+        fixedController.winCondition,
+        WinCondition.fixedTwoWrongVotes,
+      );
+      expect(state.winCondition, WinCondition.fixedTwoWrongVotes);
+    });
   });
 }

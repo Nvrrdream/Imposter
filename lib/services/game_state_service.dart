@@ -1,12 +1,8 @@
-
 import '../models/game_state.dart';
 import '../models/player_assignment.dart';
 
 class VoteResult {
-  const VoteResult({
-    required this.state,
-    required this.eliminatedPlayer,
-  });
+  const VoteResult({required this.state, required this.eliminatedPlayer});
 
   final GameState state;
   final PlayerAssignment eliminatedPlayer;
@@ -35,22 +31,26 @@ class GameStateService {
         .where((player) => player.playerName != votedPlayerName)
         .toList();
 
-    final eliminatedPlayers = [
-      ...state.eliminatedAssignments,
-      selectedPlayer,
-    ];
+    final eliminatedPlayers = [...state.eliminatedAssignments, selectedPlayer];
 
-    final wrongVotes = state.wrongVotes +
-        (selectedPlayer.isImposter ? 0 : 1);
+    final wrongVotes = state.wrongVotes + (selectedPlayer.isImposter ? 0 : 1);
 
-    final remainingImposters =
-        remainingPlayers.where((player) => player.isImposter).length;
-        
+    final remainingImposters = remainingPlayers
+        .where((player) => player.isImposter)
+        .length;
+
+    final originalImposterCount = state.allAssignments
+        .where((player) => player.isImposter)
+        .length;
+
     final GameStatus status;
 
     if (remainingImposters == 0) {
       status = GameStatus.innocentTeamWon;
-    } else if (wrongVotes >= remainingImposters) {
+    } else if (wrongVotes >=
+        (state.winCondition == WinCondition.fixedTwoWrongVotes
+            ? originalImposterCount
+            : remainingImposters)) {
       status = GameStatus.impostersWon;
     } else {
       status = GameStatus.playing;
@@ -66,11 +66,10 @@ class GameStateService {
       difficulty: state.difficulty,
       newWordEveryRound: state.newWordEveryRound,
       impostersKnowEachOther: state.impostersKnowEachOther,
+      winCondition: state.winCondition,
+      showHints: state.showHints,
     );
 
-    return VoteResult(
-      state: updatedState,
-      eliminatedPlayer: selectedPlayer,
-    );
+    return VoteResult(state: updatedState, eliminatedPlayer: selectedPlayer);
   }
 }
